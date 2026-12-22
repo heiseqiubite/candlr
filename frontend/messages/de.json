@@ -548,5 +548,18 @@
   "events_lunar_solar_preview": "Gregorianisches Datum: {date}",
   "events_lunar_year_placeholder": "Mondjahr (1900-2100)",
   "dates_lunar_prefix": "Mondkalender",
-  "dates_lunar_leap_prefix": "Schalt-"
+  "dates_lunar_leap_prefix": "Schalt-",
+  "settings_channel_wecom": "WeCom",
+  "settings_channel_feishu": "Feishu / Lark",
+  "settings_channel_dingtalk": "DingTalk",
+  "settings_channel_serverchan": "ServerChan",
+  "settings_channel_webhook": "Benutzerdefinierter Webhook",
+  "settings_bark_device_key": "Geräteschlüssel (Device Key)",
+  "settings_bark_group_optional": "Gruppe (optional)",
+  "settings_bark_sound_optional": "Ton (optional)",
+  "settings_signing_secret_optional": "Signaturschlüssel (optional)",
+  "settings_sendkey": "SendKey",
+  "settings_sendkey_placeholder": "SCT... oder sctp...",
+  "settings_auth_header_optional": "Authorization-Header (optional)",
+  "settings_webhook_hint": "Sendet eine POST-JSON-Anfrage mit title, body, message und source."
 }

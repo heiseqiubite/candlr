@@ -548,5 +548,18 @@
   "events_lunar_solar_preview": "Data solar: {date}",
   "events_lunar_year_placeholder": "Ano lunar (1900-2100)",
   "dates_lunar_prefix": "Lunar",
-  "dates_lunar_leap_prefix": "Intercalar "
+  "dates_lunar_leap_prefix": "Intercalar ",
+  "settings_channel_wecom": "WeCom",
+  "settings_channel_feishu": "Feishu / Lark",
+  "settings_channel_dingtalk": "DingTalk",
+  "settings_channel_serverchan": "ServerChan",
+  "settings_channel_webhook": "Webhook personalizado",
+  "settings_bark_device_key": "Chave do dispositivo (Device Key)",
+  "settings_bark_group_optional": "Grupo (opcional)",
+  "settings_bark_sound_optional": "Som (opcional)",
+  "settings_signing_secret_optional": "Segredo de assinatura (opcional)",
+  "settings_sendkey": "SendKey",
+  "settings_sendkey_placeholder": "SCT... ou sctp...",
+  "settings_auth_header_optional": "Cabeçalho Authorization (opcional)",
+  "settings_webhook_hint": "Envia um pedido POST JSON com title, body, message e source."
 }

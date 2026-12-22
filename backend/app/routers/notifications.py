@@ -7,7 +7,7 @@ from ..demo import block_in_demo
 from ..dependencies import get_current_user
 from ..models import NotificationChannel, PushSubscription, User
 from ..netguard import UnsafeURLError, check_outbound_url
-from ..notifiers import dispatch, gotify
+from ..notifiers import bark, dingtalk, dispatch, feishu, gotify, serverchan, webhook, wecom
 from ..notifiers.errors import NotifierError
 from ..schemas import (
     NotificationChannelOut,
@@ -24,7 +24,20 @@ router = APIRouter(prefix="/notifications", tags=["notifications"])
 # webpush is intentionally excluded from manual enable/config - it's managed
 # by the subscribe/unsubscribe endpoints instead, since its "config" is a set
 # of per-device subscriptions rather than a single form.
-CONFIGURABLE_CHANNELS = ["email", "ntfy", "discord", "telegram", "pushover", "gotify"]
+CONFIGURABLE_CHANNELS = [
+    "email",
+    "ntfy",
+    "discord",
+    "telegram",
+    "pushover",
+    "gotify",
+    "bark",
+    "wecom",
+    "feishu",
+    "dingtalk",
+    "serverchan",
+    "webhook",
+]
 ALL_CHANNELS = CONFIGURABLE_CHANNELS + ["webpush"]
 
 
@@ -59,6 +72,42 @@ def _validate_config(channel: str, config: dict) -> None:
         except ValueError as e:
             raise HTTPException(status_code=400, detail=str(e))
         _check_url("Gotify server", server)
+    if channel == "bark":
+        try:
+            server, _, _, _ = bark.parse_config(config)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        _check_url("Bark server", server)
+    if channel == "wecom":
+        try:
+            url = wecom.parse_config(config)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        _check_url("WeCom webhook", url)
+    if channel == "feishu":
+        try:
+            url, _ = feishu.parse_config(config)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        _check_url("Feishu webhook", url)
+    if channel == "dingtalk":
+        try:
+            url, _ = dingtalk.parse_config(config)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        _check_url("DingTalk webhook", url)
+    if channel == "serverchan":
+        try:
+            _, url = serverchan.parse_config(config)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        _check_url("ServerChan", url)
+    if channel == "webhook":
+        try:
+            url, _ = webhook.parse_config(config)
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        _check_url("Webhook URL", url)
 
 
 def _get_channel_row(db: Session, user_id: int, channel: str) -> NotificationChannel | None:

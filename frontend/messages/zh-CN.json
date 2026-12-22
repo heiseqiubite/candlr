@@ -548,5 +548,18 @@
   "events_lunar_solar_preview": "对应公历：{date}",
   "events_lunar_year_placeholder": "农历年份（1900-2100）",
   "dates_lunar_prefix": "农历",
-  "dates_lunar_leap_prefix": "闰"
+  "dates_lunar_leap_prefix": "闰",
+  "settings_channel_wecom": "企业微信",
+  "settings_channel_feishu": "飞书",
+  "settings_channel_dingtalk": "钉钉",
+  "settings_channel_serverchan": "Server酱",
+  "settings_channel_webhook": "自定义 Webhook",
+  "settings_bark_device_key": "设备密钥 (Device Key)",
+  "settings_bark_group_optional": "分组（可选）",
+  "settings_bark_sound_optional": "铃声（可选）",
+  "settings_signing_secret_optional": "加签密钥（可选）",
+  "settings_sendkey": "SendKey",
+  "settings_sendkey_placeholder": "SCT... 或 sctp...",
+  "settings_auth_header_optional": "Authorization 请求头（可选）",
+  "settings_webhook_hint": "以 POST 发送 JSON 载荷：title、body、message、source。"
 }
