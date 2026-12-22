@@ -1,6 +1,6 @@
 services:
   candlr:
-    image: bellamy/candlr:latest
+    image: ghcr.io/heiseqiubite/candlr:latest
     container_name: candlr
     restart: unless-stopped
     ports:
@@ -12,7 +12,7 @@ services:
       - COOKIE_SECURE=false  # set to true when serving over HTTPS
       - DOCS_ENABLED=false   # set to true to expose /docs and /redoc
       # - DEMO_MODE=true     # public demo: banner, and risky features turned off
-      - TIMEZONE=America/New_York  # IANA name; defaults to UTC. Determines "today" for the dashboard and reminders.
+      - TIMEZONE=Asia/Shanghai  # IANA name; defaults to UTC. Determines "today" for the dashboard and reminders.
 
       # Registrations are disabled by default. Set to true to allow additional
       # users beyond the very first one, which can always sign up.

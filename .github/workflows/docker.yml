@@ -3,6 +3,7 @@ name: Branch build
 on:
   push:
     branches-ignore: [main]
+  workflow_dispatch:
 
 concurrency:
   group: branch-image-${{ github.ref }}
@@ -29,12 +30,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
-      - name: Log in to Docker Hub
-        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
       - name: Log in to GHCR
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
         with:
@@ -45,12 +40,16 @@ jobs:
       - name: Sanitize branch name
         id: branch
         shell: bash
+        env:
+          REPO: ${{ github.repository }}
         run: |
+          image="ghcr.io/$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')"
           tag="$(printf '%s' "$GITHUB_REF_NAME" \
             | tr '[:upper:]' '[:lower:]' \
             | sed -E 's/[^a-z0-9_.-]+/-/g; s/^[.-]+//; s/[.-]+$//' \
             | cut -c1-120)"
           test -n "$tag"
+          printf 'image=%s\n' "$image" >> "$GITHUB_OUTPUT"
           printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
 
       - name: Build and push
@@ -62,8 +61,7 @@ jobs:
           build-args: |
             APP_VERSION=${{ steps.branch.outputs.tag }}-dev
           tags: |
-            bellamy/candlr:${{ steps.branch.outputs.tag }}
-            ghcr.io/${{ github.repository }}:${{ steps.branch.outputs.tag }}
+            ${{ steps.branch.outputs.image }}:${{ steps.branch.outputs.tag }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
