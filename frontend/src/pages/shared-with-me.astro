@@ -48,6 +48,8 @@ const initialShares = sharesResult.status === "fulfilled" ? sharesResult.value :
       day: number;
       year: number | null;
       year_known: boolean;
+      is_lunar?: boolean;
+      is_leap_month?: boolean;
       notes: string | null;
     };
     type Share = {

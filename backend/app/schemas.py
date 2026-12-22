@@ -4,6 +4,7 @@ from typing import Annotated, Optional, Literal, Union
 from datetime import datetime
 
 from .events_logic import MAX_INTERVAL
+from .lunar import validate_lunar_date
 
 
 # Auth
@@ -182,6 +183,8 @@ class EventInput(BaseModel):
     day: int = Field(ge=1, le=31)
     year: Optional[int] = Field(default=None, ge=1, le=2100)
     year_known: bool = True
+    is_lunar: bool = False
+    is_leap_month: bool = False
     notes: Optional[str] = Field(default=None, max_length=10000)
     notify: bool = True
 
@@ -189,12 +192,18 @@ class EventInput(BaseModel):
     def _validate_date(self):
         if not self.year_known:
             self.year = None
-        # A reference (leap) year when the year is unknown, so Feb 29 is
-        # still accepted rather than rejected for lack of a concrete year.
-        reference_year = self.year if self.year else 2000
-        max_day = calendar.monthrange(reference_year, self.month)[1]
-        if self.day > max_day:
-            raise ValueError(f"{self.month}/{self.day} is not a valid date")
+        if not self.is_lunar:
+            self.is_leap_month = False
+            # A reference (leap) year when the year is unknown, so Feb 29 is
+            # still accepted rather than rejected for lack of a concrete year.
+            reference_year = self.year if self.year else 2000
+            max_day = calendar.monthrange(reference_year, self.month)[1]
+            if self.day > max_day:
+                raise ValueError(f"{self.month}/{self.day} is not a valid date")
+            return self
+        error = validate_lunar_date(self.year, self.month, self.day, self.is_leap_month)
+        if error:
+            raise ValueError(error)
         return self
 
 
@@ -205,6 +214,8 @@ class EventOut(BaseModel):
     day: int
     year: Optional[int]
     year_known: bool
+    is_lunar: bool = False
+    is_leap_month: bool = False
     notes: Optional[str]
     notify: bool
     days_until: int
@@ -341,6 +352,8 @@ class CardShareEventOut(BaseModel):
     day: int
     year: Optional[int] = None
     year_known: bool
+    is_lunar: bool = False
+    is_leap_month: bool = False
     notes: Optional[str] = None
     notify: bool
 

@@ -90,6 +90,8 @@ def share_card(
                     "day": e.day,
                     "year": e.year,
                     "year_known": e.year_known,
+                    "is_lunar": bool(e.is_lunar),
+                    "is_leap_month": bool(e.is_leap_month) if e.is_lunar else False,
                     "notes": e.notes,
                     "notify": e.notify,
                 }
@@ -175,6 +177,8 @@ def accept_share(share_id: int, current_user: User = Depends(get_current_user), 
                 day=item["day"],
                 year=item["year"],
                 year_known=item["year_known"],
+                is_lunar=bool(item.get("is_lunar", False)),
+                is_leap_month=bool(item.get("is_leap_month", False)) if item.get("is_lunar", False) else False,
                 notes=item["notes"],
                 notify=item["notify"],
             )

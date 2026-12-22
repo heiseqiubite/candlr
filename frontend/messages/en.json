@@ -539,5 +539,14 @@
   "shared_failed": "Could not update the share",
   "shared_notes": "Notes",
   "demo_banner": "Demo mode: some actions and settings are disabled.",
-  "demo_unavailable": "Not available in demo mode."
+  "demo_unavailable": "Not available in demo mode.",
+  "events_calendar_label": "Calendar",
+  "events_calendar_solar": "Solar",
+  "events_calendar_lunar": "Lunar",
+  "events_leap_month": "Leap month",
+  "events_leap_month_hint": "Leap month in {year}: {month}",
+  "events_lunar_solar_preview": "Solar date: {date}",
+  "events_lunar_year_placeholder": "Lunar year (1900-2100)",
+  "dates_lunar_prefix": "Lunar",
+  "dates_lunar_leap_prefix": "Leap "
 }

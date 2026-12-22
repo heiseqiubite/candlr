@@ -539,5 +539,14 @@
   "shared_failed": "无法处理该分享",
   "shared_notes": "备注",
   "demo_banner": "演示模式：部分操作和设置已禁用。",
-  "demo_unavailable": "演示模式下不可用。"
+  "demo_unavailable": "演示模式下不可用。",
+  "events_calendar_label": "历法",
+  "events_calendar_solar": "公历",
+  "events_calendar_lunar": "农历",
+  "events_leap_month": "闰月",
+  "events_leap_month_hint": "{year} 年闰{month}",
+  "events_lunar_solar_preview": "对应公历：{date}",
+  "events_lunar_year_placeholder": "农历年份（1900-2100）",
+  "dates_lunar_prefix": "农历",
+  "dates_lunar_leap_prefix": "闰"
 }

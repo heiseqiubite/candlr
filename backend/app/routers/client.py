@@ -83,7 +83,7 @@ def config(db: Session = Depends(get_db)):
         "email_available": bool(settings.smtp_address),
         "webpush_available": bool(settings.vapid_public_key and settings.vapid_private_key),
         "languages": ["zh-CN", "en", "de", "es", "fr", "it", "pt-PT"],
-        "features": ["people", "photos", "event_types", "cadence", "bulk", "data_transfer",
+        "features": ["people", "photos", "event_types", "cadence", "lunar", "bulk", "data_transfer",
                      "calendar_feed", "shares", "carddav", "notifications", "two_factor", "admin", "sessions", "atomic_cards", "card_shares", "api_keys"],
     }
 

@@ -20,7 +20,7 @@ from .events_logic import MAX_INTERVAL, UNITS, start_year_problem
 from .models import Event, EventType, Person
 from .schemas import EventInput
 
-CSV_COLUMNS = ["name", "type", "month", "day", "year", "notes", "notify", "address"]
+CSV_COLUMNS = ["name", "type", "month", "day", "year", "is_lunar", "is_leap_month", "notes", "notify", "address"]
 MAX_NAME_LENGTH = 100
 MAX_ADDRESS_LENGTH = 500
 MAX_TYPE_LENGTH = 64
@@ -43,6 +43,8 @@ class ParsedEvent:
     year: Optional[int]
     notes: Optional[str]
     notify: bool
+    is_lunar: bool = False
+    is_leap_month: bool = False
     # Which vCard property the date came from (CardDAV sync only).
     source_key: Optional[str] = None
 
@@ -107,6 +109,8 @@ def export_json(people: list[Person], event_types: list[EventType]) -> str:
                         "month": event.month,
                         "day": event.day,
                         "year": event.year if event.year_known else None,
+                        "is_lunar": bool(event.is_lunar),
+                        "is_leap_month": bool(event.is_leap_month) if event.is_lunar else False,
                         "notes": event.notes,
                         "notify": event.notify,
                     }
@@ -132,6 +136,8 @@ def export_csv(people: list[Person]) -> str:
                     event.month,
                     event.day,
                     event.year if event.year_known and event.year else "",
+                    "true" if event.is_lunar else "false",
+                    "true" if (event.is_lunar and event.is_leap_month) else "false",
                     event.notes or "",
                     "true" if event.notify else "false",
                     person.address or "",
@@ -141,22 +147,28 @@ def export_csv(people: list[Person]) -> str:
     return "\ufeff" + out.getvalue()
 
 
-def _validate_date(month, day, year) -> tuple[int, int, Optional[int]]:
-    """Reuses EventInput's rules (ranges, Feb 29 only in leap years) so an
-    import can never store a date the API itself would reject."""
+def _validate_date(month, day, year, is_lunar: bool = False, is_leap_month: bool = False) -> tuple[int, int, Optional[int], bool, bool]:
+    """Reuses EventInput's rules (ranges, Feb 29 only in leap years, lunar
+    calendar rules) so an import can never store a date the API itself would reject."""
     try:
         parsed = EventInput(
-            event_type_id=0, month=month, day=day, year=year, year_known=year is not None
+            event_type_id=0,
+            month=month,
+            day=day,
+            year=year,
+            year_known=year is not None,
+            is_lunar=is_lunar,
+            is_leap_month=is_leap_month,
         )
     except ValidationError as e:
         first = e.errors()[0]
         message = first["msg"].removeprefix("Value error, ")
         field_name = ".".join(str(part) for part in first["loc"])
         raise ValueError(f"{field_name}: {message}" if field_name else message) from None
-    return parsed.month, parsed.day, parsed.year
+    return parsed.month, parsed.day, parsed.year, parsed.is_lunar, parsed.is_leap_month
 
 
-def _parse_bool(value, default: bool = True) -> bool:
+def _parse_bool(value, default: bool = True, field_label: str = "notify") -> bool:
     if value is None or (isinstance(value, str) and not value.strip()):
         return default
     if isinstance(value, bool):
@@ -166,7 +178,7 @@ def _parse_bool(value, default: bool = True) -> bool:
         return True
     if text in _FALSE:
         return False
-    raise ValueError(f"notify must be true or false, got {value!r}")
+    raise ValueError(f"{field_label} must be true or false, got {value!r}")
 
 
 def _clean_text(value, limit: int, label: str) -> Optional[str]:
@@ -180,7 +192,7 @@ def _clean_text(value, limit: int, label: str) -> Optional[str]:
     return text
 
 
-def _build_event(type_name, month, day, year, notes, notify) -> ParsedEvent:
+def _build_event(type_name, month, day, year, notes, notify, is_lunar=False, is_leap_month=False) -> ParsedEvent:
     type_name = _clean_text(type_name, MAX_TYPE_LENGTH, "type")
     notes = _clean_text(notes, 10000, "notes")
     try:
@@ -189,8 +201,10 @@ def _build_event(type_name, month, day, year, notes, notify) -> ParsedEvent:
         year = int(year) if year not in (None, "") else None
     except (TypeError, ValueError):
         raise ValueError("month, day and year must be numbers") from None
-    month, day, year = _validate_date(month, day, year)
-    return ParsedEvent(type_name, month, day, year, notes, _parse_bool(notify))
+    lunar_flag = _parse_bool(is_lunar, default=False, field_label="is_lunar")
+    leap_flag = _parse_bool(is_leap_month, default=False, field_label="is_leap_month")
+    month, day, year, lunar_flag, leap_flag = _validate_date(month, day, year, lunar_flag, leap_flag)
+    return ParsedEvent(type_name, month, day, year, notes, _parse_bool(notify), is_lunar=lunar_flag, is_leap_month=leap_flag)
 
 
 def _split_date(value: str) -> tuple[str, str, Optional[str]]:
@@ -229,7 +243,19 @@ def parse_csv(text: str) -> ParsedFile:
             if not (month or "").strip() and not (day or "").strip() and has_date:
                 month, day, year = _split_date(cell(row, "date") or "")
             address = _clean_text(cell(row, "address"), MAX_ADDRESS_LENGTH, "address")
-            parsed.add(name, _build_event(cell(row, "type"), month, day, year, cell(row, "notes"), cell(row, "notify")))
+            parsed.add(
+                name,
+                _build_event(
+                    cell(row, "type"),
+                    month,
+                    day,
+                    year,
+                    cell(row, "notes"),
+                    cell(row, "notify"),
+                    cell(row, "is_lunar"),
+                    cell(row, "is_leap_month"),
+                ),
+            )
             parsed.add_address(name, address)
         except ValueError as e:
             parsed.reject(f"Row {line}: {e}")
@@ -287,6 +313,8 @@ def parse_json(text: str) -> ParsedFile:
                         event.get("year"),
                         event.get("notes"),
                         event.get("notify"),
+                        event.get("is_lunar"),
+                        event.get("is_leap_month"),
                     ),
                 )
                 parsed.add_address(name, address)
@@ -470,7 +498,7 @@ def apply_import(db: Session, user_id: int, parsed: ParsedFile) -> ImportResult:
 
     for key, (name, events) in parsed.people.items():
         person = existing.get(key)
-        seen = {(e.event_type_id, e.month, e.day) for e in person.events} if person else set()
+        seen = {(e.event_type_id, e.month, e.day, bool(e.is_lunar), bool(e.is_leap_month)) for e in person.events} if person else set()
         created = False
         for event in events:
             if event.type_name:
@@ -503,7 +531,7 @@ def apply_import(db: Session, user_id: int, parsed: ParsedFile) -> ImportResult:
                     result.errors.append(f"{name!r} ({event_type.name}): {problem}")
                 continue
 
-            slot = (event_type.id, event.month, event.day)
+            slot = (event_type.id, event.month, event.day, event.is_lunar, event.is_leap_month)
             if slot in seen:
                 result.events_skipped += 1
                 continue
@@ -523,6 +551,8 @@ def apply_import(db: Session, user_id: int, parsed: ParsedFile) -> ImportResult:
                     day=event.day,
                     year=event.year,
                     year_known=event.year is not None,
+                    is_lunar=event.is_lunar,
+                    is_leap_month=event.is_leap_month,
                     notes=event.notes,
                     notify=event.notify,
                 )

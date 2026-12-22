@@ -539,5 +539,14 @@
   "shared_failed": "No se pudo actualizar lo compartido",
   "shared_notes": "Notas",
   "demo_banner": "Modo de demostración: algunas acciones y ajustes están desactivados.",
-  "demo_unavailable": "No disponible en el modo de demostración."
+  "demo_unavailable": "No disponible en el modo de demostración.",
+  "events_calendar_label": "Calendario",
+  "events_calendar_solar": "Solar",
+  "events_calendar_lunar": "Lunar",
+  "events_leap_month": "Mes bisiesto",
+  "events_leap_month_hint": "Mes bisiesto en {year}: {month}",
+  "events_lunar_solar_preview": "Fecha solar: {date}",
+  "events_lunar_year_placeholder": "Año lunar (1900-2100)",
+  "dates_lunar_prefix": "Lunar",
+  "dates_lunar_leap_prefix": "Bisiesto "
 }

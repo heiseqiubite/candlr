@@ -539,5 +539,14 @@
   "shared_failed": "Impossible de mettre à jour le partage",
   "shared_notes": "Notes",
   "demo_banner": "Mode démo : certaines actions et certains réglages sont désactivés.",
-  "demo_unavailable": "Non disponible en mode démo."
+  "demo_unavailable": "Non disponible en mode démo.",
+  "events_calendar_label": "Calendrier",
+  "events_calendar_solar": "Solaire",
+  "events_calendar_lunar": "Lunaire",
+  "events_leap_month": "Mois intercalaire",
+  "events_leap_month_hint": "Mois intercalaire en {year} : {month}",
+  "events_lunar_solar_preview": "Date solaire : {date}",
+  "events_lunar_year_placeholder": "Année lunaire (1900-2100)",
+  "dates_lunar_prefix": "Lunaire",
+  "dates_lunar_leap_prefix": "Intercalaire "
 }

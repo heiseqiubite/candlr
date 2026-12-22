@@ -15,6 +15,8 @@ type EventOut = {
   day: number;
   year: number | null;
   year_known: boolean;
+  is_lunar?: boolean;
+  is_leap_month?: boolean;
   notes: string | null;
   days_until: number;
 };
@@ -236,7 +238,7 @@ const weekdays = Array.from({ length: 7 }, (_, i) =>
     import { avatarHtml, escapeHtml } from "../lib/avatar.js";
     import { createMonthGrid } from "../lib/calendarGrid.js";
     import * as m from "../paraglide/messages.js";
-    import { monthDay, ageLabelForOccurrence, highlightNumber } from "../lib/dates.js";
+    import { monthDay, ageLabelForOccurrence, formatLunarMonthDay, highlightNumber } from "../lib/dates.js";
     import { copyText, shareUrl } from "../lib/shares.js";
     import { lockScroll, unlockScroll } from "../lib/scrollLock.js";
 
@@ -266,12 +268,13 @@ const weekdays = Array.from({ length: 7 }, (_, i) =>
         row.className =
           "flex items-center gap-3 p-2.5 rounded-lg hover:bg-stone-50 dark:hover:bg-white/5 transition-colors";
         const age = ageLabelForOccurrence(event, new Date(year, month - 1, day), today);
+        const lunarBadge = event.is_lunar ? formatLunarMonthDay(event.month, event.day, Boolean(event.is_leap_month)) : "";
         row.innerHTML = `
           ${avatarHtml(person, "w-9 h-9 text-xs")}
           <div class="min-w-0 flex-1">
             <div class="text-sm font-medium truncate">${escapeHtml(person.name)}</div>
             <div class="text-xs text-zinc-600 dark:text-zinc-300 truncate">
-              ${escapeHtml(event.event_type.name)}${age ? ` &middot; ${highlightNumber(age)}` : ""}
+              ${escapeHtml(event.event_type.name)}${lunarBadge ? ` &middot; ${escapeHtml(lunarBadge)}` : ""}${age ? ` &middot; ${highlightNumber(age)}` : ""}
             </div>
           </div>
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-zinc-300 dark:text-zinc-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

@@ -182,8 +182,17 @@ function enhanceSelect(select) {
   wrapper.appendChild(list);
   wrapper.appendChild(select);
 
+  select._refreshCustomSelect = () => {
+    buildOptions();
+    syncLabel();
+  };
+
   buildOptions();
   syncLabel();
+}
+
+export function refreshSelect(select) {
+  select?._refreshCustomSelect?.();
 }
 
 export function enhanceSelects(root = document) {

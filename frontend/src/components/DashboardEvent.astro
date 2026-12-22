@@ -1,18 +1,26 @@
 ---
 import { initials } from "../lib/avatar.js";
-import { splitNumber } from "../lib/dates.js";
+import { formatLunarMonthDay, splitNumber } from "../lib/dates.js";
 import * as m from "../paraglide/messages.js";
 import { getLocale } from "../paraglide/runtime.js";
 import { milestone, type DashboardEntry } from "../lib/dashboard";
 
 interface Props { entry: DashboardEntry; prominent?: boolean; past?: boolean }
 const { entry: { person, event }, prominent = false, past = false } = Astro.props;
-const occasion = milestone(event, new Date(), past ? -event.days_since : event.days_until);
+const offset = past ? -event.days_since : event.days_until;
+const occurrence = new Date();
+occurrence.setDate(occurrence.getDate() + offset);
+const occasion = milestone(event, new Date(), offset);
 const occasionParts = occasion ? splitNumber(occasion) : null;
 const due = past
   ? event.days_since === 1 ? m.dashboard_event_yesterday() : m.dashboard_event_days_ago({ count: event.days_since })
   : event.days_until === 0 ? m.dashboard_event_today() : event.days_until === 1 ? m.dashboard_event_tomorrow() : m.dashboard_event_in_days({ count: event.days_until });
-const monthDay = new Intl.DateTimeFormat(getLocale(), { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(2000, event.month - 1, event.day)));
+const solarMonthDay = event.is_lunar
+  ? new Intl.DateTimeFormat(getLocale(), { month: "long", day: "numeric" }).format(occurrence)
+  : new Intl.DateTimeFormat(getLocale(), { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(2000, event.month - 1, event.day)));
+const dateSuffix = event.is_lunar
+  ? `${formatLunarMonthDay(event.month, event.day, Boolean(event.is_leap_month))} · ${solarMonthDay}`
+  : solarMonthDay;
 ---
 
 <a href={`/events?open=${person.id}`} data-person-id={person.id} class:list={[
@@ -37,7 +45,9 @@ const monthDay = new Intl.DateTimeFormat(getLocale(), { month: "long", day: "num
     </p>
     <p class="text-xs mt-2 text-zinc-600 dark:text-zinc-300">
       <span class:list={[prominent && "text-accent dark:text-accent-light font-medium"]}>{due}</span>
-      {(past || event.days_until > 0) && ` · ${monthDay}`}
+      {(past || event.days_until > 0)
+        ? ` · ${dateSuffix}`
+        : event.is_lunar && ` · ${formatLunarMonthDay(event.month, event.day, Boolean(event.is_leap_month))}`}
     </p>
   </div>
 </a>

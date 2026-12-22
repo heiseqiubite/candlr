@@ -45,6 +45,8 @@ class SharedEvent(BaseModel):
     day: int
     year: Optional[int]
     year_known: bool
+    is_lunar: bool = False
+    is_leap_month: bool = False
 
 
 class SharedPerson(BaseModel):
@@ -157,6 +159,8 @@ def read_share(token: str, db: Session = Depends(get_db)):
                         day=e.day,
                         year=_visible_year(e, share.show_ages),
                         year_known=_visible_year(e, share.show_ages) is not None,
+                        is_lunar=bool(e.is_lunar),
+                        is_leap_month=bool(e.is_leap_month) if e.is_lunar else False,
                     )
                     for e in events
                 ],

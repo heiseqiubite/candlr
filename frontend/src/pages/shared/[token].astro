@@ -19,6 +19,8 @@ type SharedEvent = {
   day: number;
   year: number | null;
   year_known: boolean;
+  is_lunar?: boolean;
+  is_leap_month?: boolean;
 };
 type SharedCalendar = {
   name: string;
@@ -107,7 +109,7 @@ if (!calendar) Astro.response.status = 404;
     import { avatarHtml, escapeHtml } from "../../lib/avatar.js";
     import { createMonthGrid } from "../../lib/calendarGrid.js";
     import { getLocale } from "../../paraglide/runtime.js";
-    import { ageLabelForOccurrence, highlightNumber } from "../../lib/dates.js";
+    import { ageLabelForOccurrence, formatLunarMonthDay, highlightNumber } from "../../lib/dates.js";
     import { lockScroll, unlockScroll } from "../../lib/scrollLock.js";
 
     const { render, today } = createMonthGrid({
@@ -131,12 +133,13 @@ if (!calendar) Astro.response.status = 404;
         const row = document.createElement("div");
         row.className = "flex items-center gap-3 p-2.5";
         const age = !window.__CANDLR_SHOW_AGES__ ? "" : ageLabelForOccurrence(event, new Date(year, month - 1, day), today);
+        const lunarBadge = event.is_lunar ? formatLunarMonthDay(event.month, event.day, Boolean(event.is_leap_month)) : "";
         row.innerHTML = `
           ${avatarHtml(person, "w-9 h-9 text-xs")}
           <div class="min-w-0 flex-1">
             <div class="text-sm font-medium truncate">${escapeHtml(person.name)}</div>
             <div class="text-xs text-zinc-600 dark:text-zinc-300 truncate">
-              ${escapeHtml(event.event_type.name)}${age ? ` &middot; ${highlightNumber(age)}` : ""}
+              ${escapeHtml(event.event_type.name)}${lunarBadge ? ` &middot; ${escapeHtml(lunarBadge)}` : ""}${age ? ` &middot; ${highlightNumber(age)}` : ""}
             </div>
             ${person.address ? `<div class="text-xs text-zinc-500 dark:text-zinc-400 whitespace-pre-line [overflow-wrap:anywhere] mt-0.5">${escapeHtml(person.address)}</div>` : ""}
           </div>

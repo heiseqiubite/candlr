@@ -266,6 +266,8 @@ class Event(Base):
     day = Column(Integer, nullable=False)
     year = Column(Integer, nullable=True)
     year_known = Column(Boolean, nullable=False, default=True)
+    is_lunar = Column(Boolean, nullable=False, default=False, server_default="0")
+    is_leap_month = Column(Boolean, nullable=False, default=False, server_default="0")
     notes = Column(Text, nullable=True)
     # Whether this date should trigger a reminder.
     notify = Column(Boolean, nullable=False, default=True)
@@ -286,6 +288,8 @@ class Event(Base):
             "year": self.year if self.year_known else None,
             "interval": self.event_type.interval,
             "unit": self.event_type.unit,
+            "is_lunar": bool(self.is_lunar),
+            "is_leap_month": bool(self.is_leap_month) if self.is_lunar else False,
         }
 
     @property

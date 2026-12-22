@@ -6,11 +6,17 @@ one without starts in a fixed leap reference year."""
 
 from datetime import date, datetime, timedelta, timezone
 
+from .events_logic import _today, occurrences_between
+from .lunar import format_lunar_zh
 from .models import Person
 
 # Leap, so a Feb 29 date with no year is still a valid DTSTART.
 REFERENCE_YEAR = 2000
 REFRESH_INTERVAL = "PT12H"
+# Rolling horizon for lunar VEVENT expansion (RFC 5545 RRULE cannot express
+# Chinese lunar recurrence natively across calendar clients).
+LUNAR_PAST_YEARS = 1
+LUNAR_FUTURE_YEARS = 10
 
 
 def escape_text(value: str) -> str:
@@ -69,7 +75,54 @@ def _recurrence_rule(event) -> str:
     return f"FREQ=YEARLY{every}"
 
 
-def _event_lines(person: Person, event, user_id: int) -> list[str]:
+def _lunar_event_lines(person: Person, event, user_id: int, today: date | None = None) -> list[str]:
+    today = today or _today()
+    start_window = date(max(1900, today.year - LUNAR_PAST_YEARS), 1, 1)
+    end_window = date(min(2100, today.year + LUNAR_FUTURE_YEARS), 12, 31)
+    occurrences = occurrences_between(
+        event.month,
+        event.day,
+        start_window,
+        end_window,
+        year=event.year if event.year_known else None,
+        interval=event.event_type.interval,
+        unit=event.event_type.unit,
+        is_lunar=True,
+        is_leap_month=bool(event.is_leap_month),
+    )
+    lunar_label = format_lunar_zh(event.month, event.day, is_leap=bool(event.is_leap_month))
+    summary = f"{person.name}'s {event.event_type.name} ({lunar_label})"
+    desc_parts = [format_lunar_zh(event.month, event.day, event.year if event.year_known else None, bool(event.is_leap_month))]
+    if event.notes:
+        desc_parts.append(event.notes)
+    description = "\n\n".join(desc_parts)
+    location = (
+        ", ".join(part.strip() for part in person.address.splitlines() if part.strip())
+        if person.address
+        else None
+    )
+    stamp = _stamp(event.created_at)
+    lines: list[str] = []
+    for occ in occurrences:
+        end = occ + timedelta(days=1)
+        lines += [
+            "BEGIN:VEVENT",
+            f"UID:candlr-{user_id}-event-{event.id}-{occ:%Y%m%d}@candlr",
+            f"DTSTAMP:{stamp}",
+            f"DTSTART;VALUE=DATE:{occ:%Y%m%d}",
+            f"DTEND;VALUE=DATE:{end:%Y%m%d}",
+            f"SUMMARY:{escape_text(summary)}",
+        ]
+        if location:
+            lines.append(f"LOCATION:{escape_text(location)}")
+        lines.append(f"DESCRIPTION:{escape_text(description)}")
+        lines += ["TRANSP:TRANSPARENT", "END:VEVENT"]
+    return lines
+
+
+def _event_lines(person: Person, event, user_id: int, today: date | None = None) -> list[str]:
+    if getattr(event, "is_lunar", False):
+        return _lunar_event_lines(person, event, user_id, today=today)
     year = event.year if event.year_known and event.year else REFERENCE_YEAR
     start = date(year, event.month, event.day)
     end = start + timedelta(days=1)
@@ -92,7 +145,7 @@ def _event_lines(person: Person, event, user_id: int) -> list[str]:
     return lines
 
 
-def build_calendar(people: list[Person], user_id: int) -> str:
+def build_calendar(people: list[Person], user_id: int, today: date | None = None) -> str:
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
@@ -105,6 +158,6 @@ def build_calendar(people: list[Person], user_id: int) -> str:
     ]
     for person in sorted(people, key=lambda p: p.name.lower()):
         for event in person.events:
-            lines += _event_lines(person, event, user_id)
+            lines += _event_lines(person, event, user_id, today=today)
     lines.append("END:VCALENDAR")
     return "\r\n".join(fold_line(line) for line in lines) + "\r\n"

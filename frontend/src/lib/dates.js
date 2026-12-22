@@ -4,6 +4,15 @@
 // what "today" is on its own.
 import * as m from "../paraglide/messages.js";
 import { getLocale } from "../paraglide/runtime.js";
+import {
+  isChineseLocale,
+  lunarDayLabel,
+  lunarMonthDays,
+  lunarMonthLabel,
+  lunarMonthSequenceIndex,
+  safeLunarToSolar,
+  solarToLunar,
+} from "./lunar.js";
 
 // Localized full month name (month is 1-12).
 export function monthName(month) {
@@ -21,8 +30,31 @@ export function monthDay(month, day) {
   return new Intl.DateTimeFormat(getLocale(), { month: "long", day: "numeric" }).format(new Date(2000, month - 1, day));
 }
 
+export function formatLunarMonthDay(month, day, isLeap = false) {
+  const locale = getLocale();
+  if (isChineseLocale(locale)) {
+    const leap = isLeap ? m.dates_lunar_leap_prefix() : "";
+    return `${m.dates_lunar_prefix()} ${leap}${lunarMonthLabel(month, locale)}${lunarDayLabel(day, locale)}`;
+  }
+  const leap = isLeap ? m.dates_lunar_leap_prefix() : "";
+  return `${m.dates_lunar_prefix()} ${leap}${month}/${day}`;
+}
+
 export function formatDate(event) {
   if (!event) return "";
+  if (event.is_lunar) {
+    const locale = getLocale();
+    const isLeap = Boolean(event.is_leap_month);
+    if (isChineseLocale(locale)) {
+      const leap = isLeap ? m.dates_lunar_leap_prefix() : "";
+      const md = `${leap}${lunarMonthLabel(event.month, locale)}${lunarDayLabel(event.day, locale)}`;
+      return event.year_known && event.year
+        ? `${m.dates_lunar_prefix()} ${event.year}年${md}`
+        : `${m.dates_lunar_prefix()} ${md}`;
+    }
+    const base = formatLunarMonthDay(event.month, event.day, isLeap);
+    return event.year_known && event.year ? `${base}, ${event.year}` : base;
+  }
   if (!(event.year_known && event.year)) return monthDay(event.month, event.day);
   const date = new Date(2000, event.month - 1, event.day);
   date.setFullYear(event.year);
@@ -102,9 +134,30 @@ function utcDays(date) {
   return Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS);
 }
 
+function ymdUtcDays(y, m, d) {
+  return Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
+}
+
 // Whole `unit`s (the type's unit) from an event's start date to a date.
 export function elapsedUnits(event, date) {
   const { unit } = event.event_type;
+  if (event.is_lunar) {
+    if (unit === "day" || unit === "week") {
+      const start = safeLunarToSolar(event.year, event.month, event.day, Boolean(event.is_leap_month));
+      if (!start) return 0;
+      const days = utcDays(date) - ymdUtcDays(start.year, start.month, start.day);
+      return unit === "week" ? Math.floor(days / 7) : days;
+    }
+    const target = solarToLunar(date.getFullYear(), date.getMonth() + 1, date.getDate());
+    if (!target) return 0;
+    if (unit === "month") {
+      return (
+        lunarMonthSequenceIndex(target.year, target.month, target.isLeap) -
+        lunarMonthSequenceIndex(event.year, event.month, Boolean(event.is_leap_month))
+      );
+    }
+    return target.year - event.year;
+  }
   if (unit === "day" || unit === "week") {
     const days = utcDays(date) - utcDays(safeDate(event.year, event.month, event.day));
     return unit === "week" ? Math.floor(days / 7) : days;
@@ -121,9 +174,54 @@ function countLabel(event, date) {
   return count > 0 ? unitCount(count, event.event_type.unit) : "";
 }
 
+function lunarOccursOn(event, year, month, day) {
+  const type = event.event_type;
+  const known = Boolean(event.year_known && event.year);
+  const isLeap = Boolean(event.is_leap_month);
+  const cellLunar = solarToLunar(year, month, day);
+  if (!cellLunar) return false;
+
+  if (known && needsStartYear(type)) {
+    const start = safeLunarToSolar(event.year, event.month, event.day, isLeap);
+    if (!start) return false;
+    const diffDays = ymdUtcDays(year, month, day) - ymdUtcDays(start.year, start.month, start.day);
+    if (diffDays < 0) return false;
+    if (type.unit === "day" || type.unit === "week") {
+      const period = type.interval * (type.unit === "week" ? 7 : 1);
+      return diffDays % period === 0;
+    }
+    if (type.unit === "month") {
+      const months =
+        lunarMonthSequenceIndex(cellLunar.year, cellLunar.month, cellLunar.isLeap) -
+        lunarMonthSequenceIndex(event.year, event.month, isLeap);
+      if (months < 0 || months % type.interval !== 0) return false;
+      return cellLunar.day === Math.min(event.day, lunarMonthDays(cellLunar.year, cellLunar.month, cellLunar.isLeap));
+    }
+    const years = cellLunar.year - event.year;
+    if (years < 0 || years % type.interval !== 0) return false;
+    const target = safeLunarToSolar(cellLunar.year, event.month, event.day, isLeap);
+    return Boolean(target && target.year === year && target.month === month && target.day === day);
+  }
+
+  if (type.unit === "month") {
+    if (known) {
+      const months =
+        lunarMonthSequenceIndex(cellLunar.year, cellLunar.month, cellLunar.isLeap) -
+        lunarMonthSequenceIndex(event.year, event.month, isLeap);
+      if (months < 0) return false;
+    }
+    return cellLunar.day === Math.min(event.day, lunarMonthDays(cellLunar.year, cellLunar.month, cellLunar.isLeap));
+  }
+
+  if (known && cellLunar.year < event.year) return false;
+  const target = safeLunarToSolar(cellLunar.year, event.month, event.day, isLeap);
+  return Boolean(target && target.year === year && target.month === month && target.day === day);
+}
+
 // Whether the event lands on this calendar day (month is 1-12). Used to
 // place dates on the calendar page for whichever month/year is in view.
 export function occursOn(event, year, month, day) {
+  if (event.is_lunar) return lunarOccursOn(event, year, month, day);
   const type = event.event_type;
   const known = event.year_known && event.year;
   if (known && needsStartYear(type)) {
@@ -159,8 +257,19 @@ export function ageLabel(event, standalone = false) {
     const label = countLabel(event, nextOccurrence);
     return label && !standalone ? ` · ${label}` : label;
   }
-  // Age turned = the calendar year of the next occurrence, minus the birth year.
-  const turns = nextOccurrence.getFullYear() - event.year;
+  let turns;
+  if (event.is_lunar) {
+    const lunar = solarToLunar(
+      nextOccurrence.getFullYear(),
+      nextOccurrence.getMonth() + 1,
+      nextOccurrence.getDate(),
+    );
+    if (!lunar) return "";
+    turns = lunar.year - event.year;
+  } else {
+    // Age turned = the calendar year of the next occurrence, minus the birth year.
+    turns = nextOccurrence.getFullYear() - event.year;
+  }
   if (turns < 0) return "";
   return standalone ? m.dates_turns({ years: turns }) : ` · ${m.dates_turns_lower({ years: turns })}`;
 }
@@ -175,10 +284,17 @@ export function ageLabelForOccurrence(event, occurrence, today = new Date()) {
   if (!event) return "";
   if (!event.year_known || !event.year) return "";
   if (!isYearly(event.event_type)) return countLabel(event, occurrence);
+  const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (event.is_lunar) {
+    const lunar = solarToLunar(occurrence.getFullYear(), occurrence.getMonth() + 1, occurrence.getDate());
+    if (!lunar || lunar.year < event.year) return "";
+    const turns = lunar.year - event.year;
+    const occurrenceDate = new Date(occurrence.getFullYear(), occurrence.getMonth(), occurrence.getDate());
+    return occurrenceDate < todayDate ? m.dates_turned({ years: turns }) : m.dates_turns({ years: turns });
+  }
   const occurrenceYear = occurrence.getFullYear();
   if (occurrenceYear < event.year) return "";
   const turns = occurrenceYear - event.year;
   const occurrenceDate = new Date(occurrenceYear, event.month - 1, event.day);
-  const todayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   return occurrenceDate < todayDate ? m.dates_turned({ years: turns }) : m.dates_turns({ years: turns });
 }

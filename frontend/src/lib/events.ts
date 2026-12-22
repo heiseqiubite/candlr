@@ -8,6 +8,8 @@ export type EventOut = {
   day: number;
   year: number | null;
   year_known: boolean;
+  is_lunar?: boolean;
+  is_leap_month?: boolean;
   notes: string | null;
   notify: boolean;
   days_until: number;

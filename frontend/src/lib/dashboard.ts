@@ -1,4 +1,5 @@
 import { elapsedUnits, isYearly, unitCount } from "./dates.js";
+import { solarToLunar } from "./lunar.js";
 import * as m from "../paraglide/messages.js";
 import type { EventOut, Person } from "./events";
 
@@ -29,7 +30,14 @@ export function milestone(event: EventOut, today = new Date(), daysOffset = even
     const count = elapsedUnits(event, occurrence);
     return count > 0 ? unitCount(count, event.event_type.unit) : "";
   }
-  const years = occurrence.getFullYear() - event.year;
+  let years: number;
+  if (event.is_lunar) {
+    const lunar = solarToLunar(occurrence.getFullYear(), occurrence.getMonth() + 1, occurrence.getDate());
+    if (!lunar) return "";
+    years = lunar.year - event.year;
+  } else {
+    years = occurrence.getFullYear() - event.year;
+  }
   if (years < 0) return "";
   const name = event.event_type.name.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   return ["birthday", "aniversario", "aniversario de nascimento", "cumpleanos", "geburtstag", "生日", "农历生日"].includes(name)

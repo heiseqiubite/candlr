@@ -12,6 +12,7 @@ from . import carddav
 from .config import settings
 from .database import SessionLocal
 from .events_logic import elapsed, occurs_on
+from .lunar import solar_to_lunar
 from .models import Event, Person, User, NotificationChannel, ReminderDelivery
 from .notifiers import dispatch
 
@@ -29,10 +30,16 @@ def local_now(now):
 def message(event, today):
     name = event.person.name
     kind = event.event_type.name
-    years = today.year - event.year if event.year_known and event.year is not None else None
+    is_lunar = bool(getattr(event, "is_lunar", False))
+    is_leap = bool(getattr(event, "is_leap_month", False)) if is_lunar else False
+    if event.year_known and event.year is not None:
+        current_year = solar_to_lunar(today)[0] if is_lunar else today.year
+        years = current_year - event.year
+    else:
+        years = None
     event_type = event.event_type
     if (event_type.interval, event_type.unit) != (1, "year") and years is not None:
-        count = elapsed(event.month, event.day, event.year, event_type.unit, today)
+        count = elapsed(event.month, event.day, event.year, event_type.unit, today, is_lunar=is_lunar, is_leap_month=is_leap)
         if count > 0:
             unit = event_type.unit if count == 1 else f"{event_type.unit}s"
             return f"{kind} reminder", f"{name}'s {kind.lower()} is today ({count} {unit})."

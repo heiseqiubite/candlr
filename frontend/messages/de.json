@@ -539,5 +539,14 @@
   "shared_failed": "Freigabe konnte nicht aktualisiert werden",
   "shared_notes": "Notizen",
   "demo_banner": "Demomodus: Einige Aktionen und Einstellungen sind deaktiviert.",
-  "demo_unavailable": "Im Demomodus nicht verfügbar."
+  "demo_unavailable": "Im Demomodus nicht verfügbar.",
+  "events_calendar_label": "Kalender",
+  "events_calendar_solar": "Gregorianisch",
+  "events_calendar_lunar": "Mondkalender",
+  "events_leap_month": "Schaltmonat",
+  "events_leap_month_hint": "Schaltmonat in {year}: {month}",
+  "events_lunar_solar_preview": "Gregorianisches Datum: {date}",
+  "events_lunar_year_placeholder": "Mondjahr (1900-2100)",
+  "dates_lunar_prefix": "Mondkalender",
+  "dates_lunar_leap_prefix": "Schalt-"
 }
