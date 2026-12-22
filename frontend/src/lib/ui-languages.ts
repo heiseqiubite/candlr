@@ -4,7 +4,12 @@ import { baseLocale, locales } from "../paraglide/runtime.js";
 // so a user can find theirs whatever language the page is currently in. Derived
 // from Intl: adding a locale to project.inlang/settings.json is enough for it to
 // appear in the pickers.
+const ENDONYM_OVERRIDES: Record<string, string> = {
+  "zh-CN": "简体中文",
+};
+
 function endonym(code: string): string {
+  if (ENDONYM_OVERRIDES[code]) return ENDONYM_OVERRIDES[code];
   const name = new Intl.DisplayNames([code], { type: "language", languageDisplay: "standard" }).of(code) ?? code;
   return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
 }

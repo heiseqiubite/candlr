@@ -16,8 +16,8 @@ const days = (ev, year) => {
 };
 
 test("labels and start year rules", () => {
-  assert.equal(cadenceLabel(type(1, "week")), "every week");
-  assert.equal(cadenceLabel(type(37, "day")), "every 37 days");
+  assert.equal(cadenceLabel(type(1, "week")), "每周");
+  assert.equal(cadenceLabel(type(37, "day")), "每 37 天");
   assert.equal(needsStartYear(type(1, "year")), false);
   assert.equal(needsStartYear(type(1, "month")), false);
   assert.equal(needsStartYear(type(2, "month")), true);

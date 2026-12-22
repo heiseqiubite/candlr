@@ -3,7 +3,8 @@
 // day comes from each date's type cadence (occursOn in lib/dates.js).
 import { avatarHtml } from "./avatar.js";
 import * as m from "../paraglide/messages.js";
-import { monthDay, monthName, occursOn } from "./dates.js";
+import { getLocale } from "../paraglide/runtime.js";
+import { monthDay, occursOn } from "./dates.js";
 
 function daysInMonth(year, month) {
   return new Date(year, month, 0).getDate();
@@ -24,7 +25,9 @@ export function createMonthGrid({ people, grid, monthLabel, prevBtn, nextBtn, to
   let viewMonth = today.getMonth() + 1; // 1-12
 
   function render() {
-    monthLabel.textContent = `${monthName(viewMonth)} ${viewYear}`;
+    monthLabel.textContent = new Intl.DateTimeFormat(getLocale(), { year: "numeric", month: "long" }).format(
+      new Date(viewYear, viewMonth - 1, 1),
+    );
     grid.innerHTML = "";
 
     const daysThisMonth = daysInMonth(viewYear, viewMonth);

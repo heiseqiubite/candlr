@@ -37,10 +37,10 @@ class LanguageTests(unittest.TestCase):
         self.client = TestClient(app)
         login = self.client.post("/auth/login", json={"username": "alice", "password": "pw-12345678"})
         self.assertEqual(login.status_code, 200)
-        self.assertEqual(login.json()["language"], "en")
+        self.assertEqual(login.json()["language"], "zh-CN")
 
     def test_update_persists_and_is_returned_by_me(self):
-        for lang in ("pt-PT", "de", "es", "fr", "it", "en"):
+        for lang in ("pt-PT", "de", "es", "fr", "it", "en", "zh-CN"):
             res = self.client.put("/settings/language", json={"language": lang})
             self.assertEqual(res.status_code, 200)
             self.assertEqual(res.json()["language"], lang)
